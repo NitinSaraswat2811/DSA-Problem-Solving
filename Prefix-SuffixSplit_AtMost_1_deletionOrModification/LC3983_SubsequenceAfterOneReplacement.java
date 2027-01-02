@@ -182,3 +182,73 @@ class Solution {
 - **Space Complexity:** `O(n1)` *(for `left[n1]` and `right[n1]` arrays)*
 
 ---
+
+
+    ## ✅ Solution 2: Suffix Count on Parent String (`t`)
+
+### 💡 Why Count on Parent (`t`) Works (When Count on `s` Failed)?
+Subsequence ki ordering sirf **Parent string (`t`) ke index `j`** se lock hoti hai, Target string (`s`) ke index se nahi:
+
+- **Target (`s`) par count (`left[i]`, `right[i]`):** ❌ **FAIL** — kyunki `left` aur `right` dono `t` par independently chalte hain. Merge karte waqt `t` ki boundary gayab hoti hai, isliye crossing/overlap ho sakta hai (e.g., `s = "abc"`, `t = "bca"`).
+- **Parent (`t`) par suffix count (`right[j]`):** ✅ **PASS** — kyunki `right[j + 1]` ka matlab hai *"`t[j + 1 ... n2 - 1]` ke andar `s` ke last kitne characters fit ho sakte hain."*
+  - Yahan index **`j` ek fixed boundary** ban jata hai.
+  - Replaced character **`t[j]`** par baithta hai (`<= j`), aur bache hue saare characters strictly **`t[j + 1 ... n2 - 1]`** ke andar match hote hain (`>= j + 1`).
+  - Crossing/overlap mathematically impossible hai!
+ 
+**Note->Basically jab hum parent string k upar count kar rhe h to hum ye puchh rhe h parent string se ki bhai agar hum current characters ko replace karde to kya tumhare paas
+ itane sufficient characters h ki meri bachi hui string(s) tumhare bache hue string(t) se match ho jayegi.
+ 
+### Key Implementation Details (No Bugs)
+1. **Complete `while (j >= 0)` Fill Loop:** Agar `s` (`i`) pehle hi poora match ho jaye (`i < 0`), tab bhi bache hue left indices par `matched` copy karo — taaki left side wale `right[j]` `0` na reh jayein. *(Ye bug-free practice hai, aur **LC 3302** jaise lexicographically smallest problems me strictly required hoti hai.)*
+2. **Use `>=` instead of `==`:** `right[j + 1] >= n1 - i - 1` hamesha safe condition hai (agar suffix zyada characters match kar sakta hai toh kam characters toh easily fit ho hi jayenge).
+
+### ⏱️ Complexity Analysis
+- **Time Complexity:** `O(n1 + n2)`
+- **Space Complexity:** `O(n2)` *(for `right[n2]` array on parent string `t`)*
+
+### 💻 Java Code
+
+```java
+class Solution {
+    public boolean canMakeSubsequence(String s, String t) {
+        int n1 = s.length();
+        int n2 = t.length();
+
+        if (n2 < n1) {
+            return false;
+        }
+
+        // right[j] = s ke last kitne characters t[j .. n2-1] me match ho sakte hain
+        int[] right = new int[n2];
+        int i = n1 - 1;
+        int j = n2 - 1;
+        int matched = 0;
+
+        // Complete fill loop: even if i < 0, keep filling matched for remaining j
+        while (j >= 0) {
+            if (i >= 0 && s.charAt(i) == t.charAt(j)) {
+                matched++;
+                i--;
+            }
+            right[j] = matched;
+            j--;
+        }
+
+        i = 0;
+        j = 0;
+        boolean replaced = false;
+
+        while (i < n1 && j < n2) {
+            if (s.charAt(i) == t.charAt(j)) {
+                i++;
+            } else if (!replaced && (j == n2 - 1 || right[j + 1] >= n1 - i - 1)) {
+                // Boundary locked at j: remaining suffix strictly fits in t[j+1 .. n2-1]
+                replaced = true;
+                i++;
+            }
+            j++;
+        }
+
+        return i == n1;
+    }
+}
